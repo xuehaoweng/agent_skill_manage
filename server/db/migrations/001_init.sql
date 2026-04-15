@@ -1,0 +1,41 @@
+CREATE TABLE IF NOT EXISTS agents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL UNIQUE,
+  skills_dir TEXT NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS skills (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  agent_id INTEGER NOT NULL REFERENCES agents(id),
+  name TEXT NOT NULL,
+  path TEXT NOT NULL,
+  trigger_words TEXT DEFAULT '[]',
+  description TEXT DEFAULT '',
+  dependencies TEXT DEFAULT '[]',
+  content_hash TEXT,
+  is_symlink INTEGER DEFAULT 0,
+  link_target TEXT,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(agent_id, path)
+);
+
+CREATE TABLE IF NOT EXISTS skill_versions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  skill_id INTEGER NOT NULL REFERENCES skills(id),
+  version_number INTEGER NOT NULL,
+  content TEXT NOT NULL,
+  content_hash TEXT NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  message TEXT DEFAULT '',
+  UNIQUE(skill_id, version_number)
+);
+
+CREATE TABLE IF NOT EXISTS scan_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  agent_id INTEGER NOT NULL REFERENCES agents(id),
+  scanned_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  skills_found INTEGER DEFAULT 0
+);
