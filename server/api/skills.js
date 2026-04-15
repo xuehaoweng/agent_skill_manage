@@ -15,17 +15,13 @@ router.get("/", (req, res) => {
       WHERE 1=1
     `;
     const params = [];
-    if (agent) {
+    if (agent || type) {
       query += " AND a.type = ?";
-      params.push(agent);
+      params.push(agent || type);
     }
     if (search) {
       query += " AND (s.name LIKE ? OR s.description LIKE ?)";
       params.push(`%${search}%`, `%${search}%`);
-    }
-    if (type) {
-      query += " AND a.type = ?";
-      params.push(type);
     }
     query += " ORDER BY s.updated_at DESC";
 
@@ -132,12 +128,10 @@ router.post("/install", async (req, res) => {
       .prepare("SELECT id FROM skills WHERE agent_id = ? AND name = ?")
       .get(agentId, skill.name);
     if (existing)
-      return res
-        .status(400)
-        .json({
-          success: false,
-          error: "Skill already installed in this agent",
-        });
+      return res.status(400).json({
+        success: false,
+        error: "Skill already installed in this agent",
+      });
 
     // Create symlink
     const { symlinkSync, existsSync } = await import("fs");
@@ -207,6 +201,9 @@ router.get("/:id/compare", (req, res) => {
       return res.status(404).json({ success: false, error: "Skill not found" });
 
     // Find same skill in other agents
+    if (agentList.length === 0) {
+      return res.json({ success: true, data: { skill, others: [] } });
+    }
     const others = db
       .prepare(
         `
