@@ -193,27 +193,46 @@ router.get("/:id/compare", (req, res) => {
       return res
         .status(400)
         .json({ success: false, error: "agents query param required" });
-    const agentList = agents.split(",");
+    const agentList = agents.split(",").filter(Boolean);
     const skill = db
-      .prepare("SELECT * FROM skills WHERE id = ?")
+      .prepare(
+        `
+      SELECT s.*, a.name as agent_name, a.type as agent_type, sv.content
+      FROM skills s
+      JOIN agents a ON s.agent_id = a.id
+      LEFT JOIN skill_versions sv
+        ON sv.skill_id = s.id
+       AND sv.version_number = (
+         SELECT MAX(version_number) FROM skill_versions WHERE skill_id = s.id
+       )
+      WHERE s.id = ?
+    `,
+      )
       .get(req.params.id);
     if (!skill)
       return res.status(404).json({ success: false, error: "Skill not found" });
 
-    // Find same skill in other agents
+    // Find same skill in selected agents, always including the current skill.
     if (agentList.length === 0) {
       return res.json({ success: true, data: { skill, others: [] } });
     }
     const others = db
       .prepare(
         `
-      SELECT s.*, a.name as agent_name, a.type as agent_type
+      SELECT s.*, a.name as agent_name, a.type as agent_type, sv.content
       FROM skills s
       JOIN agents a ON s.agent_id = a.id
-      WHERE s.name = ? AND a.type IN (${agentList.map(() => "?").join(",")})
+      LEFT JOIN skill_versions sv
+        ON sv.skill_id = s.id
+       AND sv.version_number = (
+         SELECT MAX(version_number) FROM skill_versions WHERE skill_id = s.id
+       )
+      WHERE s.name = ?
+        AND (a.type IN (${agentList.map(() => "?").join(",")}) OR s.id = ?)
+      ORDER BY a.name
     `,
       )
-      .all(skill.name, ...agentList);
+      .all(skill.name, ...agentList, skill.id);
 
     res.json({ success: true, data: { skill, others } });
   } catch (err) {

@@ -2,50 +2,61 @@ import React from "react";
 
 export default function DiffViewer({ left, right }) {
   if (!left && !right)
-    return <p className="text-gray-500">Select agents to compare</p>;
+    return (
+      <div className="rounded-3xl border border-dashed border-slate-200 bg-white/80 p-10 text-center text-sm text-slate-500">
+        请选择两个 Agent 进行内容对比
+      </div>
+    );
 
   const leftLines = (left?.content || "").split("\n");
   const rightLines = (right?.content || "").split("\n");
   const maxLines = Math.max(leftLines.length, rightLines.length);
+  const rows = Array.from({ length: maxLines }, (_, i) => i);
 
   return (
-    <div className="grid grid-cols-2 gap-4">
-      <div className="border rounded-lg overflow-hidden">
-        <div className="bg-gray-100 px-3 py-1 font-medium text-sm border-b">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_18px_50px_rgba(15,23,42,0.06)]">
+        <div className="border-b border-slate-100 bg-slate-50 px-5 py-3 text-sm font-black text-slate-800">
           {left?.agent_name || "Agent A"}
         </div>
-        <div className="p-3 font-mono text-sm overflow-auto max-h-96">
-          {leftLines.map((line, i) => {
+        <div className="max-h-[32rem] overflow-auto p-4 font-mono text-sm">
+          {rows.map((i) => {
+            const line = leftLines[i] || "";
             const rightLine = rightLines[i] || "";
             const isDiff = line !== rightLine;
             return (
               <div
                 key={i}
-                className={`px-2 py-0.5 ${isDiff ? "bg-red-50" : ""}`}
+                className={`rounded-lg px-2 py-0.5 ${
+                  isDiff ? "bg-rose-50 text-rose-900" : "text-slate-700"
+                }`}
               >
-                <span className="text-gray-400 mr-2 select-none">{i + 1}</span>
-                {line || <span className="text-gray-300">·</span>}
+                <span className="mr-2 select-none text-slate-400">{i + 1}</span>
+                {line || <span className="text-slate-300">·</span>}
               </div>
             );
           })}
         </div>
       </div>
 
-      <div className="border rounded-lg overflow-hidden">
-        <div className="bg-gray-100 px-3 py-1 font-medium text-sm border-b">
+      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_18px_50px_rgba(15,23,42,0.06)]">
+        <div className="border-b border-slate-100 bg-slate-50 px-5 py-3 text-sm font-black text-slate-800">
           {right?.agent_name || "Agent B"}
         </div>
-        <div className="p-3 font-mono text-sm overflow-auto max-h-96">
-          {rightLines.map((line, i) => {
+        <div className="max-h-[32rem] overflow-auto p-4 font-mono text-sm">
+          {rows.map((i) => {
+            const line = rightLines[i] || "";
             const leftLine = leftLines[i] || "";
             const isDiff = line !== leftLine;
             return (
               <div
                 key={i}
-                className={`px-2 py-0.5 ${isDiff ? "bg-green-50" : ""}`}
+                className={`rounded-lg px-2 py-0.5 ${
+                  isDiff ? "bg-emerald-50 text-emerald-900" : "text-slate-700"
+                }`}
               >
-                <span className="text-gray-400 mr-2 select-none">{i + 1}</span>
-                {line || <span className="text-gray-300">·</span>}
+                <span className="mr-2 select-none text-slate-400">{i + 1}</span>
+                {line || <span className="text-slate-300">·</span>}
               </div>
             );
           })}

@@ -3,9 +3,10 @@ import {
   existsSync,
   readdirSync,
   lstatSync,
+  statSync,
   readlinkSync,
 } from "fs";
-import { join, dirname } from "path";
+import { basename, dirname, join } from "path";
 import { fileURLToPath } from "url";
 import matter from "gray-matter";
 import crypto from "crypto";
@@ -36,20 +37,39 @@ export function parseSkillFile(filePath) {
   };
 }
 
+function findSkillFiles(rootDir) {
+  const skillFiles = [];
+  const walk = (dir) => {
+    const entries = readdirSync(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      const entryPath = join(dir, entry.name);
+      if (entry.isFile() && entry.name === "SKILL.md") {
+        skillFiles.push(entryPath);
+        continue;
+      }
+
+      const isDirectory =
+        entry.isDirectory() ||
+        (entry.isSymbolicLink() && statSync(entryPath).isDirectory());
+      if (isDirectory) walk(entryPath);
+    }
+  };
+
+  walk(rootDir);
+  return skillFiles;
+}
+
 export function scanAgent(agentId, agentDir) {
   if (!existsSync(agentDir)) {
     return { scanned: 0, errors: [`Directory not found: ${agentDir}`] };
   }
 
-  const entries = readdirSync(agentDir, { withFileTypes: true });
   let scanned = 0;
   const errors = [];
+  const skillFiles = findSkillFiles(agentDir);
 
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    const skillDir = join(agentDir, entry.name);
-    const skillFile = join(skillDir, "SKILL.md");
-    if (!existsSync(skillFile)) continue;
+  for (const skillFile of skillFiles) {
+    const skillName = basename(dirname(skillFile));
 
     try {
       const parsed = parseSkillFile(skillFile);
@@ -103,7 +123,7 @@ export function scanAgent(agentId, agentDir) {
           )
           .run(
             agentId,
-            entry.name,
+            skillName,
             skillFile,
             JSON.stringify(triggerWords),
             description,
@@ -121,7 +141,7 @@ export function scanAgent(agentId, agentDir) {
 
       scanned++;
     } catch (err) {
-      errors.push(`Error scanning ${entry.name}: ${err.message}`);
+      errors.push(`Error scanning ${skillName}: ${err.message}`);
     }
   }
 
